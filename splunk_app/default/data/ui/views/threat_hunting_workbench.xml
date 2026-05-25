@@ -1,0 +1,50 @@
+<form version="1.1" theme="dark">
+  <label>Threat Hunting Workbench</label>
+  <fieldset submitButton="true">
+    <input type="text" token="indicator">
+      <label>Indicator</label>
+      <default>*</default>
+    </input>
+    <input type="dropdown" token="indicator_type">
+      <label>Indicator Type</label>
+      <choice value="*">Any</choice>
+      <choice value="ip">IP</choice>
+      <choice value="domain">Domain</choice>
+      <choice value="url">URL</choice>
+      <choice value="hash">Hash</choice>
+      <default>*</default>
+    </input>
+    <input type="time" token="time_range">
+      <label>Time Range</label>
+      <default>
+        <earliest>-7d@d</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Indicator Matches</title>
+      <table>
+        <search>
+          <query>index=threat_intel sourcetype=threatintel:indicator indicator="$indicator$" indicator_type="$indicator_type$" | table _time indicator indicator_type severity severity_score threat_source country virustotal_malicious pulse_name tags | sort - _time</query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Source Distribution</title>
+      <chart>
+        <search>
+          <query>index=threat_intel sourcetype=threatintel:indicator indicator="$indicator$" indicator_type="$indicator_type$" | top threat_source</query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+      </chart>
+    </panel>
+  </row>
+</form>

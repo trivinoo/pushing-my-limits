@@ -1,0 +1,93 @@
+<form version="1.1" theme="dark">
+  <label>Threat Intelligence SOC Overview</label>
+  <fieldset submitButton="false">
+    <input type="time" token="time_range">
+      <label>Time Range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Total Indicators</title>
+      <single>
+        <search>
+          <query>index=threat_intel sourcetype=threatintel:indicator | stats dc(indicator) as indicators</query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <title>Critical or High Severity</title>
+      <single>
+        <search>
+          <query>index=threat_intel severity IN ("critical","high") | stats count</query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <title>Known Exploited CVEs</title>
+      <single>
+        <search>
+          <query>index=threat_intel sourcetype=threatintel:cve known_exploited=true | stats dc(cve_id) as cves</query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Threat Timeline by Source</title>
+      <chart>
+        <search>
+          <query>index=threat_intel | timechart span=1h count by threat_source</query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="charting.chart">area</option>
+        <option name="charting.legend.placement">bottom</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Malicious IP Activity</title>
+      <table>
+        <search>
+          <query>index=threat_intel sourcetype=threatintel:indicator indicator_type=ip | stats max(severity_score) as severity_score latest(severity) as severity latest(country) as country latest(isp) as isp latest(threat_source) as source latest(last_seen) as last_seen by indicator | sort - severity_score</query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+      </table>
+    </panel>
+    <panel>
+      <title>Most Common Countries</title>
+      <chart>
+        <search>
+          <query>index=threat_intel sourcetype=threatintel:indicator country=* | top limit=15 country</query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Top CVEs</title>
+      <table>
+        <search>
+          <query>index=threat_intel sourcetype=threatintel:cve | eval priority=if(known_exploited="true",100,coalesce(cvss_score,0)) | stats latest(vulnerability_name) as vulnerability latest(cvss_score) as cvss latest(cvss_severity) as severity latest(known_exploited) as known_exploited latest(vendor_project) as vendor latest(product) as product max(priority) as priority by cve_id | sort - priority</query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+</form>
